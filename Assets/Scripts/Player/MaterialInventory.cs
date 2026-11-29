@@ -4,29 +4,38 @@ using UnityEngine;
 
 public class MaterialInventory : MonoBehaviour
 {
-    private Dictionary<RawMaterialData, int> materialsCrafted = new();
+    private Dictionary<RawMaterialData, int> materialsRecycledInventory = new();
 
-    public void AddMaterial(RawMaterialData material, int amount)
+
+
+    public void AddMaterial(RawMaterialData material, int quantity)
     {
-        if (material == null || amount <= 0)
+        if (material == null || quantity <= 0)
             return;
 
-        if (!materialsCrafted.ContainsKey(material))
+        if (!materialsRecycledInventory.ContainsKey(material))
         {
-            materialsCrafted[material] = 0;
+            materialsRecycledInventory[material] = 0;
         }
 
-        materialsCrafted[material] += amount;
+        materialsRecycledInventory[material] += quantity;
+
+
+        RecycleEvents.AnnounceWasteRecycledStockChanged(material);
 
         Debug.Log(
-            $"Added {amount} {material.materialName}. " +
-            $"Total: {materialsCrafted[material]}"
+            $"Added {quantity} {material.materialName}. " +
+            $"Total: {materialsRecycledInventory[material]}"
         );
+
+
     }
 
-    public int GetMaterialQuantity(RawMaterialData material)
+    
+
+    public int GetMaterialCount(RawMaterialData material)
     {
-        if (materialsCrafted.TryGetValue(material, out int amount))
+        if (materialsRecycledInventory.TryGetValue(material, out int amount))
         {
             return amount;
         }
@@ -34,15 +43,23 @@ public class MaterialInventory : MonoBehaviour
         return 0;
     }
 
+    public Dictionary<RawMaterialData, int> GetAllMaterialAvailable()
+    {
+
+        return materialsRecycledInventory;
+    }
+
     public bool TryRemoveMaterial(RawMaterialData material, int amount)
     {
         if (material == null || amount <= 0)
             return false;
 
-        if (GetMaterialQuantity(material) < amount)
+        if (GetMaterialCount(material) < amount)
             return false;
 
-        materialsCrafted[material] -= amount;
+        materialsRecycledInventory[material] -= amount;
+
+        RecycleEvents.AnnounceWasteRecycledStockChanged(material);
 
         return true;
     }

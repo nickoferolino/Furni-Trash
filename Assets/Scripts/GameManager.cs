@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 public class GameManager : MonoBehaviour
 {
@@ -9,6 +11,18 @@ public class GameManager : MonoBehaviour
 
     [SerializeField] private int lifetimeSortedWaste;
     [SerializeField] private int lifetimeRecycledWaste;
+    [SerializeField] private int totalDaysPlayed = 1;
+    [SerializeField] private int totalCoins = 0;
+    [SerializeField] private int lifetimeCrafted = 0;    // Add later, track total crafted furnitures // subscribe to crafting events and make a handler method
+
+    //Temporary only to Display Current Day. Tranfer this resposibily to HUD scirpt 
+    [Header("UI Reference")]
+    [SerializeField] private TextMeshProUGUI dayCounterText;
+
+    // EVENTS
+    public event Action<WasteType> OnWasteSortedHistoryChanged;
+    public event Action OnDayChanged;
+
 
     private void Awake()
     {
@@ -19,7 +33,7 @@ public class GameManager : MonoBehaviour
             allWasteSortedHistory[type] = 0;
         }
 
-
+        UpdateDayUI();
 
     }
 
@@ -27,13 +41,15 @@ public class GameManager : MonoBehaviour
     private void OnEnable()
     {
         WasteEvents.OnWasteSorted += HandleWasteSorted;
-        WasteEvents.OnWasteRecycled += HandleWasteRecycled;
+        RecycleEvents.OnWasteRecycled += HandleWasteRecycled;
+        
     }
 
     private void OnDisable()
     {
         WasteEvents.OnWasteSorted -= HandleWasteSorted;
-        WasteEvents.OnWasteRecycled -= HandleWasteRecycled;
+        RecycleEvents.OnWasteRecycled -= HandleWasteRecycled;
+
     }
 
     private void HandleWasteRecycled(RecyclingRecipe recycledMaterial)
@@ -73,6 +89,8 @@ public class GameManager : MonoBehaviour
 
         allWasteSortedHistory[wasteType] += value;
 
+        // This will update the records everytime a waste sorted save into the history/ overall records
+        OnWasteSortedHistoryChanged?.Invoke(wasteType);
 
         Debug.Log($"Waste sorted: {wasteType}, Value: {value}. Total sorted for this type: {allWasteSortedHistory[wasteType]}");
 
@@ -99,7 +117,22 @@ public class GameManager : MonoBehaviour
         return lifetimeSortedWaste;
     }
 
+    public int GetTotalDaysPlayed()
+    {
+        return totalDaysPlayed;
+    }
 
+    public void AddToDayCounter()
+    {
+        totalDaysPlayed++;
+        UpdateDayUI();
+    }
+
+    public void UpdateDayUI()
+    {
+        dayCounterText.text = "Day " + totalDaysPlayed.ToString();
+        OnDayChanged?.Invoke();
+    }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()

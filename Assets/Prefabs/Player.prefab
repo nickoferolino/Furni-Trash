@@ -196,6 +196,7 @@ GameObject:
   - component: {fileID: 2047017375612630011}
   - component: {fileID: 405920341097804439}
   - component: {fileID: 6762333606118825678}
+  - component: {fileID: 107850799964830028}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -316,6 +317,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   moveSpeed: 5
   mousePosition: {x: 0, y: 0}
+  playerInput: {fileID: 3745250154594692944}
 --- !u!114 &3745250154594692944
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -401,6 +403,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 128
   playerInventory: {fileID: 0}
+  binAnimation: {fileID: 0}
 --- !u!114 &2047017375612630011
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -437,6 +440,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2a4286a89bf27af41ba663a8c118e7f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &107850799964830028
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5876604809216239601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d29057b8010536458da20a89726160b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1 &7241101373438660304

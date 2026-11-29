@@ -11,22 +11,22 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private Vector2 mousePosition;
 
     [Header("References")]
-    private PlayerInput playerInput;
+    [SerializeField] private PlayerInput playerInput;
     private Rigidbody2D rb;
     private SpriteRenderer spriteRenderer;
     
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
-        playerInput = GetComponent<PlayerInput>();
+        
         spriteRenderer = GetComponent<SpriteRenderer>();
     }
 
     private void OnEnable()
     {
-        var controls = playerInput.controls.Player;
-        controls.Move.performed += HandleMove;
-        controls.Move.canceled += HandleMove;
+        //var controls = playerInput.controls.Player;
+        //controls.Move.performed += HandleMove;
+        //controls.Move.canceled += HandleMove;
 
     }
 
@@ -40,8 +40,11 @@ public class PlayerMovement : MonoBehaviour
 
     void Start()
     {
-        
-        
+        var controls = playerInput.controls.Player;
+
+        controls.Move.performed += HandleMove;
+        controls.Move.canceled += HandleMove;
+
     }
 
     private void Update()
@@ -64,7 +67,7 @@ public class PlayerMovement : MonoBehaviour
     private void HandleMove(InputAction.CallbackContext context)
     {
         moveDirection = context.ReadValue<Vector2>().normalized;
-        
+
         //Debug.Log($"Move Direction: {moveDirection}");
     }
 

@@ -29,6 +29,10 @@ public class SortedWasteInventory : MonoBehaviour
         WasteEvents.OnWasteSorted -= HandleWasteSorted;
     }
 
+
+
+
+    //This responsible of adding the sorted waste into waste inventory
     private void HandleWasteSorted(WasteData wasteData)
     {
         if (wasteData == null)
@@ -47,6 +51,8 @@ public class SortedWasteInventory : MonoBehaviour
         }
 
         availableWasteSortedInventory[type] += value;
+
+        WasteEvents.AnnounceWasteStockChanged(type);
 
         Debug.Log($"Available {type}: {availableWasteSortedInventory[type]}");
 
@@ -82,6 +88,8 @@ public class SortedWasteInventory : MonoBehaviour
 
 
         availableWasteSortedInventory[type] -= quantityNeed;
+
+        WasteEvents.AnnounceWasteStockChanged(type);
 
         Debug.Log($"Used {quantityNeed} {type}. + \nRemaining: {availableWasteSortedInventory[type]} ");
 

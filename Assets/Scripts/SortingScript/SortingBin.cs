@@ -4,50 +4,74 @@ using UnityEngine;
 
 public class SortingBin : MonoBehaviour
 {
-
+    [SerializeField] private string wasteBinName;
     [SerializeField] private WasteType typeOfWasteItAccept;
     [SerializeField] private GameManager gameManager;
+
     [SerializeField] private TextMeshPro sortedWasteCountText;
+    [SerializeField] private TextMeshPro wasteBinNameText;
+
     [SerializeField] private WasteManager wasteManager;
     [SerializeField] private PlayerInventory playerInventory;
     [SerializeField] private SortedWasteInventory sortedWasteInventory;
 
     [SerializeField] private float sortingDistance = 1.5f;
+    [SerializeField] private bool isMouseHovering;
 
+    [SerializeField] private Animator binAnim;
     public void Awake()
     {
-        sortedWasteInventory = FindAnyObjectByType<SortedWasteInventory>();
+        sortedWasteInventory = GameObject.Find("InventoryManager").GetComponent<SortedWasteInventory>();
+        binAnim = GetComponentInChildren<Animator>();
 
+        gameManager = FindAnyObjectByType<GameManager>();
+
+
+    }
+
+    private void OnMouseEnter()
+    {
+        isMouseHovering = true;
+
+
+    }
+
+    private void OnMouseExit()
+    {
+        isMouseHovering = false;
     }
     private void Update()
     {
-
+        bool shouldOpenBin = IsCloseToBin() && isMouseHovering;
+        binAnim.SetBool("isLidOpen", shouldOpenBin);
     }
 
     private void OnEnable()
     {
-        WasteEvents.OnWasteSorted += HandleWasteSorted;
-        WasteEvents.OnWasteStockChanged += UpdateCountText;
+
+        WasteEvents.OnWasteStockChanged += HandleWasteStockChanged;
 
     }
 
     private void OnDisable()
     {
-        WasteEvents.OnWasteSorted -= HandleWasteSorted;
-        WasteEvents.OnWasteStockChanged -= UpdateCountText;
+        WasteEvents.OnWasteStockChanged -= HandleWasteStockChanged;
     }
 
 
-    private void HandleWasteSorted(WasteData wasteData)
+    private void HandleWasteStockChanged(WasteType wasteType)
     {
-        if(wasteData.wasteType == typeOfWasteItAccept)
+        if (wasteType == typeOfWasteItAccept)
         {
             UpdateCountText();
         }
     }
+
+
     private void Start()
     {
         wasteManager = FindAnyObjectByType<WasteManager>();
+        wasteBinNameText.text = wasteBinName;
 
         if (wasteManager == null)
         {
@@ -124,14 +148,17 @@ public class SortingBin : MonoBehaviour
         }
 
 
-        int sortedCount = sortedWasteInventory.GetTotalSortedValueByType(typeOfWasteItAccept);
-        if (sortedWasteCountText != null)
-        {
-            
-            sortedWasteCountText.text = sortedCount.ToString();
-            Debug.Log("Updated sorted count text for " + typeOfWasteItAccept.ToString() + " bin: " + sortedCount);
 
-        }
+        if (sortedWasteCountText == null) return;
+
+
+        int sortedCount = sortedWasteInventory.GetTotalSortedValueByType(typeOfWasteItAccept);
+        sortedWasteCountText.text = sortedCount.ToString();
+        Debug.Log("Updated sorted count text for " + typeOfWasteItAccept.ToString() + " bin: " + sortedCount);
+
+
+
+
     }
 
     private bool IsCloseToBin()

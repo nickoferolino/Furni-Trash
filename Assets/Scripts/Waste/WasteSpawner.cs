@@ -19,8 +19,8 @@ public class WasteSpawner : MonoBehaviour
     {
         if(Keyboard.current.spaceKey.wasPressedThisFrame)
         {
-            RandomSpawnWaste();
-            //SpawnWasteByType();
+            //RandomSpawnWaste();
+            SpawnWasteByType();
         }
     }
 

@@ -35,8 +35,8 @@ public class Shredder : MonoBehaviour
             return;
         }
 
-        sortedWasteInventory = player.GetComponent<SortedWasteInventory>();
-        materialInventory = player.GetComponent<MaterialInventory>();
+        //sortedWasteInventory = GameObject.Find("InventoryManager").GetComponent<SortedWasteInventory>();
+        //materialInventory = GameObject.Find("InvetoryManager").GetComponent<MaterialInventory>();
     }
 
     public RecyclingRecipe GetSelectedRecyclingRecipe()
@@ -113,7 +113,7 @@ public class Shredder : MonoBehaviour
 
             materialInventory.AddMaterial(recipeToRecycle.outputMaterial, recipeToRecycle.outputQuantity);
 
-            WasteEvents.AnnounceWasteRecycled(recipeToRecycle);
+            RecycleEvents.AnnounceWasteRecycled(recipeToRecycle);
 
         }
 

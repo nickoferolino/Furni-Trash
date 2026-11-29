@@ -10,7 +10,7 @@ public class PlayerInteract : MonoBehaviour
     [SerializeField] LayerMask wasteLayer;
     [SerializeField] LayerMask binLayer;
     [SerializeField] private PlayerInventory playerInventory;
-
+    [SerializeField] private Animation binAnimation;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
