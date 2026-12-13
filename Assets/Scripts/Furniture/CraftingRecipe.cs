@@ -4,14 +4,16 @@ using UnityEngine;
 
 [CreateAssetMenu(
     fileName = "NewCraftingRecipe",
-    menuName = "ScriptableObjects/Crafting Recipe")]
+    menuName = "ScriptableObjects/CraftingRecipe")]
 public class CraftingRecipe : ScriptableObject
 {
     [Serializable]
     public class MaterialRequirement
     {
         public RawMaterialData material;
-        public int quantityRequired;
+
+        [Min(1)]
+        public int quantityRequired = 1;
     }
 
     [Header("Recipe Information")]
@@ -20,7 +22,10 @@ public class CraftingRecipe : ScriptableObject
     [Header("Required Materials")]
     public List<MaterialRequirement> requiredMaterials = new();
 
-    [Header("Crafting Output")]
+    [Header("Output Furniture")]
     public FurnitureData outputFurniture;
-    public int outputQuantity = 1;
+
+    [Header("Production Settings")]
+    [Min(0.1f)]
+    public float craftingDuration = 3f;
 }

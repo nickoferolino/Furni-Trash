@@ -73,25 +73,39 @@ public class SortedWasteInventory : MonoBehaviour
 
     }
 
-    public bool TryRecyleTheSortedWaste(WasteType type, int quantityNeed)
+    public bool TryRemoveRequiredWaste(
+        Dictionary<WasteType, int> requirements)
     {
-
-        if(quantityNeed <= 0)
-        {
+        if (requirements == null || requirements.Count == 0)
             return false;
+
+        // First: Validate all requirements.
+
+        foreach (var requirement in requirements)
+        {
+            if (requirement.Value <= 0)
+                return false;
+
+            int available =
+                GetTotalSortedValueByType(requirement.Key);
+
+            if (available < requirement.Value)
+                return false;
         }
 
-        if(GetTotalSortedValueByType(type) < quantityNeed)
+        // Second: Remove all required waste.
+
+        foreach (var requirement in requirements)
         {
-            return false;
+            availableWasteSortedInventory[requirement.Key] -= requirement.Value;
         }
 
+        // Third: Notify the subscribers.
 
-        availableWasteSortedInventory[type] -= quantityNeed;
-
-        WasteEvents.AnnounceWasteStockChanged(type);
-
-        Debug.Log($"Used {quantityNeed} {type}. + \nRemaining: {availableWasteSortedInventory[type]} ");
+        foreach (var requirement in requirements)
+        {
+            WasteEvents.AnnounceWasteStockChanged(requirement.Key);
+        }
 
         return true;
     }

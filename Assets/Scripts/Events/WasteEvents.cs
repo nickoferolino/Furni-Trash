@@ -10,7 +10,7 @@ public static class WasteEvents
     public static event Action<WasteType> OnWasteStockChanged;
 
 
-    
+    public static event Action<WasteData> OnWasteSortedIncorrectly;
 
     public static void AnnounceWasteSorted(WasteData wasteData)
     {
@@ -24,8 +24,12 @@ public static class WasteEvents
     }
 
 
+    public static void AnnounceWasteSortedIncorrectly(
+    WasteData wasteData)
+    {
+        OnWasteSortedIncorrectly?.Invoke(wasteData);
+    }
 
-    
 
 
 

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d23ec3fa83a01b74b8c1f63dfea2c16e, type: 3}
+  m_Name: PerformanceSettings
+  m_EditorClassIdentifier: 
+  sortingWeight: 40
+  customerWeight: 40
+  deliveryWeight: 20
+  fiveStarThreshold: 90
+  fourStarThreshold: 75
+  threeStarThreshold: 60
+  twoStarThreshold: 40
+  fiveStarXPBonus: 0.3
+  fourStarXPBonus: 0.2
+  threeStarXPBonus: 0.1
+  twoStarXPBonus: 0.05
+  oneStarXPBonus: 0

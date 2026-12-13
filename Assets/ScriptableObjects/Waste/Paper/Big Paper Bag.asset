@@ -16,6 +16,4 @@ MonoBehaviour:
   wasteHighlight: {fileID: -7255626301443999040, guid: 77ca2222db4bca04e91253696efdb418, type: 3}
   wasteType: 1
   wasteName: Big Paper Bag
-  wasteValue: 2
-  materialItGives:
-    rawMaterial: {fileID: 11400000, guid: b4e7100f73f2f7f4a9aa94b70f3abd03, type: 2}
+  wasteValue: 3

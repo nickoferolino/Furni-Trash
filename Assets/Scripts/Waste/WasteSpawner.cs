@@ -1,73 +1,109 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class WasteSpawner : MonoBehaviour
 {
-
+    [Header("References")]
     [SerializeField] private WasteManager wasteManager;
     [SerializeField] private WastePickUp wastePickUpPrefab;
 
-    [SerializeField] private WasteType typeToSpawnOnly;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    [Header("Available Waste Types")]
+    [SerializeField]
+    private WasteType[] availableWasteTypes =
     {
-        
+        WasteType.Plastic,
+        WasteType.Paper,
+        WasteType.Metal
+    };
+
+    [Header("Visual Settings")]
+    [SerializeField] private bool randomizeRotation = true;
+
+
+    public bool TrySpawnRandomWaste(WasteDumpArea dumpArea)
+    {
+        if (availableWasteTypes == null ||
+            availableWasteTypes.Length == 0)
+        {
+            return false;
+        }
+
+        int randomIndex = Random.Range(
+            0,
+            availableWasteTypes.Length
+        );
+
+        WasteType selectedType =
+            availableWasteTypes[randomIndex];
+
+        return TrySpawnWasteByType(
+            dumpArea,
+            selectedType
+        );
     }
 
-    // Update is called once per frame
-    void Update()
+
+    public bool TrySpawnWasteByType(
+        WasteDumpArea dumpArea,
+        WasteType wasteType)
     {
-        if(Keyboard.current.spaceKey.wasPressedThisFrame)
+        if (wasteManager == null ||
+            wastePickUpPrefab == null ||
+            dumpArea == null)
         {
-            //RandomSpawnWaste();
-            SpawnWasteByType();
-        }
-    }
-
-
-    void RandomSpawnWaste()
-    {
-        if(wasteManager == null || wastePickUpPrefab == null)
-        {
-            Debug.Log("WasteManager is not assigned.");
-            return;
+            return false;
         }
 
 
-        WasteData randomWaste = wasteManager.GetRandomWaste();
-
-        if(randomWaste == null)
+        if (!dumpArea.IsUnlocked() ||
+            !dumpArea.HasAvailableCapacity())
         {
-            Debug.Log("No waste data available.");
-            return;
-        }
-
-        WastePickUp spawnWaste = Instantiate(wastePickUpPrefab, transform.position + new Vector3(Random.Range(-3f, 3f), Random.Range(-3f, 3f), 0), Quaternion.Euler(0f, 0f, Random.Range(0f, 180f)));
-
-        spawnWaste.Initialize(randomWaste);
-        wasteManager.AddToActiveWaste(spawnWaste);
-    }
-
-    void SpawnWasteByType()
-    {
-        if (wasteManager == null || wastePickUpPrefab == null)
-        {
-            Debug.Log("WasteManager is not assigned.");
-            return;
+            return false;
         }
 
 
-        WasteData randomWaste = wasteManager.GetRandomWasteByType(typeToSpawnOnly);
+        WasteData wasteData =
+            wasteManager.GetRandomWasteByType(wasteType);
 
-        if (randomWaste == null)
+        if (wasteData == null)
         {
-            Debug.Log("No waste data available.");
-            return;
+            Debug.LogWarning(
+                $"No waste data available for {wasteType}"
+            );
+
+            return false;
         }
 
-        WastePickUp spawnWaste = Instantiate(wastePickUpPrefab, transform.position + new Vector3(Random.Range(-3f, 3f), Random.Range(-3f, 3f), 0), Quaternion.identity);
 
-        spawnWaste.Initialize(randomWaste);
-        wasteManager.AddToActiveWaste(spawnWaste);
+        if (!dumpArea.TryGetSpawnPosition(
+            out Vector2 spawnPosition))
+        {
+            return false;
+        }
+
+
+        Quaternion spawnRotation = randomizeRotation
+            ? Quaternion.Euler(
+                0f,
+                0f,
+                Random.Range(0f, 360f)
+            )
+            : Quaternion.identity;
+
+
+        WastePickUp spawnedWaste = Instantiate(
+            wastePickUpPrefab,
+            spawnPosition,
+            spawnRotation,
+            dumpArea.transform
+        );
+
+
+        spawnedWaste.Initialize(wasteData);
+
+        wasteManager.AddToActiveWaste(spawnedWaste);
+
+        dumpArea.RegisterWaste(spawnedWaste);
+
+        return true;
     }
 }

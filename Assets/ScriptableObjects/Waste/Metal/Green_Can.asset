@@ -14,8 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   wasteSprite: {fileID: -3223582204157162912, guid: c3a425035b8bb214fbfeffc617c78013, type: 3}
   wasteHighlight: {fileID: -7341930521092003591, guid: c3a425035b8bb214fbfeffc617c78013, type: 3}
-  wasteType: 2
+  wasteType: 3
   wasteName: Green Can
-  wasteValue: 1
-  materialItGives:
-    rawMaterial: {fileID: 11400000, guid: cc735d31191ce3a45bf1144a9bb67580, type: 2}
+  wasteValue: 2

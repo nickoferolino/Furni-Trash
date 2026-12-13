@@ -10,19 +10,19 @@ TagManager:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - Player
   - Water
   - UI
   - Waste
   - Bin
   - Machines
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - Furniture
+  - Interactable
+  - DisplaySlot
+  - FurnitureObstacle
+  - Customer
+  - Ground
+  - Wall
   - 
   - 
   - 

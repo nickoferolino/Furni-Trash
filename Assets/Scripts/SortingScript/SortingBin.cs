@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-public class SortingBin : MonoBehaviour
+public class SortingBin : MonoBehaviour, IInteractable
 {
     [SerializeField] private string wasteBinName;
     [SerializeField] private WasteType typeOfWasteItAccept;
@@ -19,6 +19,20 @@ public class SortingBin : MonoBehaviour
     [SerializeField] private bool isMouseHovering;
 
     [SerializeField] private Animator binAnim;
+
+    [Header("Waste Rejection Settings")]
+    [SerializeField] private Transform ejectionPoint;
+
+    [SerializeField] private float ejectionDistance = 0.7f;
+
+    [SerializeField] private float rejectionCooldown = 0.5f;
+
+    [SerializeField] private float landingClearance = 0.15f;
+
+    [SerializeField] private LayerMask obstacleLayer;
+
+    private float nextSortingTime;
+
     public void Awake()
     {
         sortedWasteInventory = GameObject.Find("InventoryManager").GetComponent<SortedWasteInventory>();
@@ -44,6 +58,24 @@ public class SortingBin : MonoBehaviour
     {
         bool shouldOpenBin = IsCloseToBin() && isMouseHovering;
         binAnim.SetBool("isLidOpen", shouldOpenBin);
+    }
+
+
+    public void Interact(PlayerInventory playerInventory)
+    {
+        this.playerInventory = playerInventory;
+        WastePickUp topWaste = playerInventory.GetTopWaste();
+
+        if (topWaste == null)
+        {
+            FeedbackEvents.ShowFeedback(
+                "No waste to sort!"
+            );
+
+            return;
+        }
+
+        TrySortTheTrash(topWaste);
     }
 
     private void OnEnable()
@@ -82,7 +114,12 @@ public class SortingBin : MonoBehaviour
 
     public void TrySortTheTrash(WastePickUp wasteToSort)
     {
+        if (Time.time < nextSortingTime)
+            return;
+
         string feedback = "";
+
+
 
         if (!IsCloseToBin())
         {
@@ -132,19 +169,119 @@ public class SortingBin : MonoBehaviour
         }
         else
         {
-            feedback = "Wrong bin for this waste type";
-            Debug.Log(feedback);
-            FeedbackEvents.ShowFeedback(feedback);
+            RejectWaste(wasteToSort, wasteData);
         }
     }
 
+    private void RejectWaste(
+    WastePickUp wasteToReject,
+    WasteData wasteData)
+    {
+        nextSortingTime =
+            Time.time + rejectionCooldown;
+
+
+        WasteEvents.AnnounceWasteSortedIncorrectly(
+            wasteData
+        );
+
+
+        Vector3 startPosition = ejectionPoint != null
+            ? ejectionPoint.position
+            : transform.position;
+
+
+        if (TryGetEjectionLandingPosition(
+            out Vector3 landingPosition))
+        {
+            if (playerInventory.RemoveFromCarriedWaste(
+                wasteToReject))
+            {
+                wasteToReject.EjectWaste(
+                    startPosition,
+                    landingPosition
+                );
+            }
+        }
+
+
+        FeedbackEvents.ShowFeedback(
+            $"Wrong bin! {wasteData.wasteName} " +
+            $"belongs in the {wasteData.wasteType} bin."
+        );
+    }
+
+    private bool TryGetEjectionLandingPosition(
+    out Vector3 landingPosition)
+    {
+        landingPosition = Vector3.zero;
+
+        Vector2 direction =
+            playerInventory.transform.position -
+            transform.position;
+
+        if (direction.sqrMagnitude < 0.001f)
+        {
+            direction = Vector2.down;
+        }
+
+        direction.Normalize();
+
+
+        float[] angles =
+        {
+        0f,
+        45f,
+        -45f,
+        90f,
+        -90f
+    };
+
+        foreach (float angle in angles)
+        {
+            Vector2 rotatedDirection =
+                Quaternion.Euler(0f, 0f, angle) *
+                direction;
+
+
+            Vector2 candidatePosition =
+                (Vector2)transform.position +
+                rotatedDirection * ejectionDistance;
+
+
+            bool hitsObstacle = Physics2D.OverlapCircle(
+                candidatePosition,
+                landingClearance,
+                obstacleLayer
+            ) != null;
+
+
+            if (hitsObstacle)
+                continue;
+
+
+            landingPosition = new Vector3(
+                candidatePosition.x,
+                candidatePosition.y,
+                transform.position.z
+            );
+
+            return true;
+        }
+
+        return false;
+    }
 
 
     void UpdateCountText()
     {
-        if(sortedWasteInventory == null)
+        if (sortedWasteInventory == null)
         {
-            Debug.Log("Sorted Waste Inventory not connected to Sorting Bin");
+            Debug.LogWarning(
+                "Sorted Waste Inventory not connected"
+            );
+
+            return;
         }
 
 
@@ -164,7 +301,7 @@ public class SortingBin : MonoBehaviour
     private bool IsCloseToBin()
     {
 
-        if(playerInventory == null)
+        if (playerInventory == null)
         {
             Debug.LogError("Player Inventory is not assigned in SortingBin");
             return false;

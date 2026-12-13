@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,73 +16,139 @@ public class ShredderUI : MonoBehaviour
     [SerializeField] private Button previousRecipeButton;
     [SerializeField] private Button nextRecipeButton;
 
-    [Header("Recipe Details Panel")]
-    [SerializeField] private TextMeshProUGUI inputWasteNameText;
-    [SerializeField] private TextMeshProUGUI inputQuantityText;
+    [Header("Required Waste")]
+    [SerializeField] private RequiredWasteSlotUI wasteSlotPrefab;
+    [SerializeField] private Transform requiredWasteContainer;
 
-    [SerializeField] private TextMeshProUGUI outputMaterialNameText;
+    [Header("Output Quantity")]
     [SerializeField] private TextMeshProUGUI outputQuantityText;
+
+    [Header("Quantity Selector")]
+    [SerializeField] private Button decreaseBtn;
+    [SerializeField] private Button increaseBtn;
+    [SerializeField] private TextMeshProUGUI quantityText;
 
     [Header("Recycling Button")]
     [SerializeField] private Button recycleButton;
+    [SerializeField] private TextMeshProUGUI recycleButtonText;
+
+    [Header("Close Button")]
+    [SerializeField] private Button closeBtn;
+
+
+    private Dictionary<WasteType, RequiredWasteSlotUI>
+        wasteSlots = new();
+
 
     private void OnEnable()
     {
         WasteEvents.OnWasteStockChanged += HandleWasteStockChanged;
 
+        shredder.OnRecyclingStateChanged += UpdateStockUI;
 
-        previousRecipeButton.onClick.AddListener(OnPreviousRecipeClicked);
-        nextRecipeButton.onClick.AddListener(OnNextRecipeClicked);
+        previousRecipeButton.onClick.AddListener(
+            OnPreviousRecipeClicked);
+
+        nextRecipeButton.onClick.AddListener(
+            OnNextRecipeClicked);
+
+        decreaseBtn.onClick.AddListener(OnDecreaseClicked);
+        increaseBtn.onClick.AddListener(OnIncreaseClicked);
+
         recycleButton.onClick.AddListener(OnRecycleClicked);
+        closeBtn.onClick.AddListener(OnCloseClicked);
 
         UpdateRecipeUI();
     }
+
 
     private void OnDisable()
     {
         WasteEvents.OnWasteStockChanged -= HandleWasteStockChanged;
-    }
-    public void Awake()
-    {
-        shredder = GetComponent<Shredder>();
-    }
 
+        shredder.OnRecyclingStateChanged -= UpdateStockUI;
 
-    private void HandleWasteStockChanged(WasteType wasteType)
-    {
-        RecyclingRecipe recipe = shredder.GetSelectedRecyclingRecipe();
+        previousRecipeButton.onClick.RemoveListener(
+            OnPreviousRecipeClicked);
 
-        if (recipe == null) return;
+        nextRecipeButton.onClick.RemoveListener(
+            OnNextRecipeClicked);
 
-        if (recipe.inputWaste == wasteType)
-        {
-            UpdateRecipeUI();
-        }
+        decreaseBtn.onClick.RemoveListener(OnDecreaseClicked);
+        increaseBtn.onClick.RemoveListener(OnIncreaseClicked);
+
+        recycleButton.onClick.RemoveListener(OnRecycleClicked);
+        closeBtn.onClick.RemoveListener(OnCloseClicked);
     }
 
+
+    // BUTTON HANDLERS
 
     private void OnPreviousRecipeClicked()
     {
         shredder.SelectPreviousRecyclingRecipe();
+
         UpdateRecipeUI();
     }
+
 
     private void OnNextRecipeClicked()
     {
         shredder.SelectNextRecyclingRecipe();
+
         UpdateRecipeUI();
     }
+
+
+    private void OnDecreaseClicked()
+    {
+        shredder.DecreaseRecyclingQuantity();
+
+        UpdateStockUI();
+    }
+
+
+    private void OnIncreaseClicked()
+    {
+        shredder.IncreaseRecyclingQuantity();
+
+        UpdateStockUI();
+    }
+
 
     private void OnRecycleClicked()
     {
-
         shredder.TryRecycleSelectedRecipe();
-        UpdateRecipeUI();
+
+        UpdateStockUI();
     }
+
+
+    private void OnCloseClicked()
+    {
+        shredder.CloseShredderUI();
+    }
+
+
+    // EVENT HANDLER
+
+    private void HandleWasteStockChanged(WasteType wasteType)
+    {
+        if (wasteSlots.ContainsKey(wasteType))
+        {
+            UpdateStockUI();
+        }
+    }
+
+
+    // UPDATE RECIPE DISPLAY
 
     private void UpdateRecipeUI()
     {
-        RecyclingRecipe recipe = shredder.GetSelectedRecyclingRecipe();
+        ClearWasteSlots();
+
+        RecyclingRecipe recipe =
+            shredder.GetSelectedRecyclingRecipe();
 
         if (recipe == null || recipe.outputMaterial == null)
         {
@@ -90,12 +157,7 @@ public class ShredderUI : MonoBehaviour
             recipeImage.sprite = null;
             recipeImage.enabled = false;
 
-            inputWasteNameText.text = "";
-            inputQuantityText.text = "";
-            outputMaterialNameText.text = "";
-            outputQuantityText.text = "";
-
-            recycleButton.interactable = false;
+            UpdateStockUI();
 
             return;
         }
@@ -107,76 +169,149 @@ public class ShredderUI : MonoBehaviour
         recipeImage.sprite = output.materialSprite;
         recipeImage.enabled = output.materialSprite != null;
 
-        inputWasteNameText.text = recipe.inputWaste.ToString();
-
-        outputMaterialNameText.text = output.materialName;
-        outputQuantityText.text = recipe.outputQuantity.ToString();
+        GenerateWasteSlots();
 
         UpdateStockUI();
     }
 
 
-    private void UpdateStockUI()
-    {
-        RecyclingRecipe recipe = shredder.GetSelectedRecyclingRecipe();
+    // GENERATE REQUIRED WASTE SLOTS
 
-        if (recipe == null || recipe.outputMaterial == null)
+    private void GenerateWasteSlots()
+    {
+        RecyclingRecipe recipe =
+            shredder.GetSelectedRecyclingRecipe();
+
+        if (!shredder.TryGetRequiredWaste(
+            recipe, out var requirements))
         {
-            inputQuantityText.text = "";
-            recycleButton.interactable = false;
             return;
         }
 
-        int availableWaste = shredder.GetAvailableWaste(recipe.inputWaste);
+        foreach (var requirement in requirements)
+        {
+            WasteType wasteType = requirement.Key;
 
-        inputQuantityText.text = $"{availableWaste} / {recipe.wasteRequired}";
+            int requiredQuantity = requirement.Value;
 
-        recycleButton.interactable =
-            recipe.wasteRequired > 0 &&
-            recipe.outputQuantity > 0 &&
-            availableWaste >= recipe.wasteRequired;
+            int availableQuantity =
+                shredder.GetAvailableWaste(wasteType);
+
+            Sprite wasteSprite =
+                GetWasteSprite(recipe, wasteType);
+
+            RequiredWasteSlotUI newSlot = Instantiate(
+                wasteSlotPrefab,
+                requiredWasteContainer
+            );
+
+            newSlot.Initialize(
+                wasteSprite,
+                wasteType,
+                availableQuantity,
+                requiredQuantity
+            );
+
+            wasteSlots.Add(wasteType, newSlot);
+        }
     }
 
 
-    //private void UpdateUI()
-    //{
-    //    RecyclingRecipe recipe = shredder.GetSelectedRecyclingRecipe();
+    // GET SPRITE FROM RECIPE
 
-    //    if (recipe == null || recipe.outputMaterial == null)
-    //    {
-    //        recyclingRecipeName.text = "Recipe unavailable";
-    //        recipeImage.sprite = null;
-    //        recipeImage.enabled = false;
+    private Sprite GetWasteSprite(
+        RecyclingRecipe recipe,
+        WasteType wasteType)
+    {
+        foreach (var requirement in recipe.requiredWaste)
+        {
+            if (requirement.wasteType == wasteType)
+            {
+                return requirement.wasteSprite;
+            }
+        }
 
-    //        inputWasteNameText.text = "";
-    //        inputQuantityText.text = "";
-    //        outputMaterialNameText.text = "";
-    //        outputQuantityText.text = "";
-
-    //        recycleButton.interactable = false;
-    //        return;
-    //    }
-
-    //    RawMaterialData output = recipe.outputMaterial;
-    //    int availableWaste = shredder.GetAvailableWaste(recipe.inputWaste);
-
-    //    recyclingRecipeName.text = output.materialName;
-    //    recipeImage.sprite = output.materialSprite;
-    //    recipeImage.enabled = output.materialSprite != null;
-
-    //    inputWasteNameText.text = recipe.inputWaste.ToString();
-    //    inputQuantityText.text = $"{availableWaste} / {recipe.wasteRequired}";
-
-    //    outputMaterialNameText.text = output.materialName;
-    //    outputQuantityText.text = recipe.outputQuantity.ToString();
-
-    //    recycleButton.interactable =
-    //        recipe.wasteRequired > 0 &&
-    //        recipe.outputQuantity > 0 &&
-    //        availableWaste >= recipe.wasteRequired;
-    //}
+        return null;
+    }
 
 
+    // REMOVE PREVIOUS WASTE SLOTS
+
+    private void ClearWasteSlots()
+    {
+        foreach (var entry in wasteSlots)
+        {
+            entry.Value.gameObject.SetActive(false);
+
+            Destroy(entry.Value.gameObject);
+        }
+
+        wasteSlots.Clear();
+    }
 
 
+    // UPDATE QUANTITIES AND BUTTONS
+
+    private void UpdateStockUI()
+    {
+        RecyclingRecipe recipe =
+            shredder.GetSelectedRecyclingRecipe();
+
+        int quantity = shredder.GetRecyclingQuantity();
+
+        quantityText.text = quantity.ToString();
+
+        bool validRecipe =
+            shredder.TryGetRequiredWaste(
+                recipe, out var requirements);
+
+        decreaseBtn.interactable =
+            validRecipe && quantity > 1;
+
+        increaseBtn.interactable =
+            validRecipe && quantity < 99;
+
+        if (!validRecipe)
+        {
+            outputQuantityText.text = "";
+            recycleButtonText.text = "Recycle";
+
+            recycleButton.interactable = false;
+
+            return;
+        }
+
+        foreach (var requirement in requirements)
+        {
+            if (wasteSlots.TryGetValue(
+                requirement.Key,
+                out RequiredWasteSlotUI slot))
+            {
+                int available =
+                    shredder.GetAvailableWaste(requirement.Key);
+
+                slot.UpdateQuantityUI(
+                    available,
+                    requirement.Value
+                );
+            }
+        }
+
+        int outputQuantity =
+            shredder.GetOutputMaterialQuantity(recipe);
+
+        outputQuantityText.text = $"x{outputQuantity}";
+
+        if (shredder.IsRecycling())
+        {
+            recycleButtonText.text = "Recycling...";
+        }
+        else
+        {
+            recycleButtonText.text = $"Recycle x{outputQuantity}";
+        }
+
+        recycleButton.interactable =
+            shredder.CanRecycle(recipe);
+    }
 }

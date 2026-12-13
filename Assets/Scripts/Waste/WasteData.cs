@@ -1,40 +1,28 @@
 using UnityEngine;
 
-
-[CreateAssetMenu(fileName = "WasteData", menuName = "ScriptableObjects/WasteData")]
-
-
-
+[CreateAssetMenu(
+    fileName = "WasteData",
+    menuName = "ScriptableObjects/WasteData")]
 public class WasteData : ScriptableObject
 {
+    [Header("Visual References")]
     public Sprite wasteSprite;
     public Sprite wasteHighlight;
+
+    [Header("Waste Information")]
     public WasteType wasteType;
     public string wasteName;
-    public int wasteValue;
-    public WasteConversion materialItGives;
 
-    public void Initialize(Sprite sprite, Sprite highlight, WasteType type, string name)
-    {
-        wasteSprite = sprite;
-        wasteHighlight = highlight;
-        wasteType = type;
-        wasteName = name;
-
-    }
-
-
-
+    [Min(1)]
+    public int wasteValue = 1;
 }
 
 public enum WasteType
 {
     Plastic,
     Paper,
-    //Glass,  will add later 
+    Glass,
     Metal,
     Biodegradable,
     Residual
 }
-
-

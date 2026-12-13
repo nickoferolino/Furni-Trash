@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7019707e89d8d66479ccdbdc55bf8ab4, type: 3}
   m_Name: Bottle 1
   m_EditorClassIdentifier: 
-  wastePrefab: {fileID: 0}
+  wasteSprite: {fileID: 4024659175363108917, guid: ef5f454e4ed067c44a7c521731ddbb3c, type: 3}
+  wasteHighlight: {fileID: -4556964312779993614, guid: ef5f454e4ed067c44a7c521731ddbb3c, type: 3}
   wasteType: 2
-  wasteName: Coke Bottle
+  wasteName: Glass_Bottle
+  wasteValue: 1

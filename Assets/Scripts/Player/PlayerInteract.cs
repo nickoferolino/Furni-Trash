@@ -1,79 +1,79 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
+
 public class PlayerInteract : MonoBehaviour
 {
-
     [Header("Interaction Settings")]
-    private PlayerMovement playerMovement;
-    private Vector2 mousePos;
     [SerializeField] private GameObject mouseIndicator;
-    [SerializeField] LayerMask wasteLayer;
-    [SerializeField] LayerMask binLayer;
-    [SerializeField] private PlayerInventory playerInventory;
-    [SerializeField] private Animation binAnimation;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    [SerializeField] private LayerMask interactableLayer;
+
+
+    private PlayerMovement playerMovement;
+    private PlayerInventory playerInventory;
+
+    private Vector2 mousePos;
+
+
+    private void Awake()
     {
         playerMovement = GetComponent<PlayerMovement>();
+
         playerInventory = GetComponent<PlayerInventory>();
-
-
     }
 
-    // Update is called once per frame
-    void Update()
+
+    private void Update()
     {
         MoveMouseIndicatorToMousePos();
 
+        if (Mouse.current == null)
+            return;
+
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
-            TryInteract();
-            
-        }
+            // Prevent interaction through UI panels.
+            if (EventSystem.current != null &&
+                EventSystem.current.IsPointerOverGameObject())
+            {
+                return;
+            }
 
-        if(Mouse.current.rightButton.wasPressedThisFrame)
-        {
-            TrySortWaste();
+            TryInteract();
         }
     }
 
 
-
-    void MoveMouseIndicatorToMousePos()
+    private void MoveMouseIndicatorToMousePos()
     {
         mousePos = playerMovement.GetMousePosition();
-        mouseIndicator.transform.position = new Vector3(mousePos.x, mousePos.y, 0f);
-    }
 
-
-    void TryInteract()
-    {
-        Collider2D hit = Physics2D.OverlapPoint(mousePos, wasteLayer);
-
-        if (hit != null)
+        if (mouseIndicator != null)
         {
-            WastePickUp waste = hit.GetComponent<WastePickUp>();
-            if (waste != null)
-            {
-                waste.TryPickUp();
-            }
-        }
-    }
-
-    void TrySortWaste()
-    {
-        Collider2D hit = Physics2D.OverlapPoint(mousePos, binLayer);
-
-        if (hit != null)
-        {
-            SortingBin bin = hit.GetComponent<SortingBin>();
-            if (bin != null)
-            {
-                bin.TrySortTheTrash(playerInventory.GetTopWaste());
-            }
+            mouseIndicator.transform.position =
+                new Vector3(mousePos.x, mousePos.y, 0f);
         }
     }
 
 
+    private void TryInteract()
+    {
+        Collider2D hit = Physics2D.OverlapPoint(
+            mousePos,
+            interactableLayer
+        );
+
+        if (hit == null)
+            return;
+
+
+        IInteractable interactable =
+            hit.GetComponentInParent<IInteractable>();
+
+        if (interactable != null)
+        {
+            interactable.Interact(playerInventory);
+        }
+    }
 }

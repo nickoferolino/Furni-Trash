@@ -1,21 +1,32 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
-using System;
-
-[Serializable]
-
-public class RecyclingRecipe 
+[CreateAssetMenu(
+    fileName = "NewRecyclingRecipe",
+    menuName = "ScriptableObjects/RecyclingRecipe")]
+public class RecyclingRecipe : ScriptableObject
 {
-    public String recyclingRecipeName;
+    [Serializable]
+    public class WasteRequirement
+    {
+        public WasteType wasteType;
+        public Sprite wasteSprite;
 
-    public WasteType inputWaste;
+        [Min(1)]
+        public int quantityRequired = 1;
+    }
 
-    [Min(1)]
-    public int wasteRequired = 5;
+    [Header("Recipe Information")]
+    public string recyclingRecipeName;
 
+    [Header("Required Waste")]
+    public List<WasteRequirement> requiredWaste = new();
+
+    [Header("Output Material")]
     public RawMaterialData outputMaterial;
 
-    [Min(1)]
-    public int outputQuantity = 1;
-
+    [Header("Production Settings")]
+    [Min(0.1f)]
+    public float recyclingDuration = 3f;
 }

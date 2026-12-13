@@ -14,8 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   wasteSprite: {fileID: 1681488132897873855, guid: c3a425035b8bb214fbfeffc617c78013, type: 3}
   wasteHighlight: {fileID: 1529622307176831064, guid: c3a425035b8bb214fbfeffc617c78013, type: 3}
-  wasteType: 2
+  wasteType: 3
   wasteName: Nail
   wasteValue: 1
-  materialItGives:
-    rawMaterial: {fileID: 11400000, guid: cc735d31191ce3a45bf1144a9bb67580, type: 2}

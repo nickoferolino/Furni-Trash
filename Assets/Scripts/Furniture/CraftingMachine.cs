@@ -1,114 +1,218 @@
+
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+
+public enum MachineState
+{
+    Idle,
+    Crafting,
+    WaitingForOutput
+}
+
 
 public class CraftingMachine : MonoBehaviour
 {
-    [Header("Inventory References")]
-    [SerializeField] private MaterialInventory recycledMaterialsInventory;
-    [SerializeField] private FurnitureInventory furnitureInventory;
-
     [Header("Crafting Recipes")]
-    [SerializeField] private List<CraftingRecipe> craftingRecipes = new();
+    [SerializeField]
+    private List<CraftingRecipe> craftingRecipeList = new();
 
 
-    [Header("UI References")]
+    [Header("References")]
     [SerializeField] private GameObject player;
+
+    [SerializeField]
+    private MaterialInventory recycledMaterialsInventory;
+
+    [SerializeField] private FurnitureOutput furnitureOutput;
+
+
+    [Header("Machine UI")]
     [SerializeField] private GameObject machineUIPanel;
+
     [SerializeField] private TextMeshPro interactionText;
+
     [SerializeField] private float interactionRange;
 
+
+    [Header("Machine Status UI")]
+    [SerializeField] private TextMeshProUGUI statusText;
+
+    [SerializeField] private GameObject progressBackground;
+
+    [SerializeField] private Image progressFill;
+
+
+    [Header("Status Colors")]
+    [SerializeField]
+    private Color idleTextColor =
+        new Color32(117, 107, 89, 255);
+
+    [SerializeField]
+    private Color craftingTextColor =
+        new Color32(128, 107, 74, 255);
+
+    [SerializeField]
+    private Color readyTextColor =
+        new Color32(84, 118, 91, 255);
+
+    [SerializeField]
+    private Color craftingFillColor =
+        new Color32(221, 189, 131, 255);
+
+    [SerializeField]
+    private Color readyFillColor =
+        new Color32(142, 175, 118, 255);
+
+
     private int selectedRecipeIndex = 0;
+
     private int craftingQuantity = 1;
 
     private bool isCrafting;
 
+    private MachineState currentState = MachineState.Idle;
+
+
+    public event Action OnCraftingStateChanged;
 
 
     private void Awake()
     {
-        player = GameObject.FindGameObjectWithTag("Player");
+        if (player == null)
+        {
+            player = GameObject.FindGameObjectWithTag("Player");
+        }
+
+        machineUIPanel.SetActive(false);
+
+        interactionText.gameObject.SetActive(false);
+
+        SetMachineState(MachineState.Idle);
     }
+
+
+    private void OnEnable()
+    {
+        if (furnitureOutput != null)
+        {
+            furnitureOutput.OnOutputChanged += HandleOutputChanged;
+        }
+    }
+
+
+    private void OnDisable()
+    {
+        if (furnitureOutput != null)
+        {
+            furnitureOutput.OnOutputChanged -= HandleOutputChanged;
+        }
+    }
+
+
     private void Update()
     {
-        if (!IsCloseToShredder())
+        if (!IsCloseToMachine())
         {
-            CloseMachinePanelUI();
+            CloseMachineUI();
             return;
         }
 
-
-
-        if (Keyboard.current.eKey.isPressed)
+        if (Keyboard.current != null &&
+            Keyboard.current.eKey.wasPressedThisFrame)
         {
-            OpenMachinePanelUI();
+            OpenMachineUI();
         }
     }
 
-    private void OpenMachinePanelUI()
+
+    // MACHINE INTERACTION
+
+    public void OpenMachineUI()
     {
         machineUIPanel.SetActive(true);
     }
 
-    private void CloseMachinePanelUI()
+
+    public void CloseMachineUI()
     {
+        if (!machineUIPanel.activeSelf)
+            return;
+
+        ResetCraftingQuantity();
+
         machineUIPanel.SetActive(false);
     }
-    private bool IsCloseToShredder()
-    {
-        if (Vector2.Distance(player.transform.position, transform.position) < interactionRange)
-        {
-            interactionText.gameObject.SetActive(true);
 
-            return true;
+
+    private bool IsCloseToMachine()
+    {
+        if (player == null)
+        {
+            interactionText.gameObject.SetActive(false);
+            return false;
         }
 
+        bool isClose = Vector2.Distance(
+            player.transform.position,
+            transform.position
+        ) < interactionRange;
 
-        interactionText.gameObject.SetActive(false);
-        return false;
+        interactionText.gameObject.SetActive(isClose);
+
+        return isClose;
     }
+
+
+    // RECIPE SELECTION
 
     public CraftingRecipe GetSelectedCraftingRecipe()
     {
-        if (craftingRecipes.Count == 0)
+        if (craftingRecipeList.Count == 0)
             return null;
 
-        return craftingRecipes[selectedRecipeIndex];
+        return craftingRecipeList[selectedRecipeIndex];
     }
 
 
     public void SelectNextCraftingRecipe()
     {
-        if (craftingRecipes.Count == 0)
+        if (craftingRecipeList.Count == 0)
             return;
 
         selectedRecipeIndex++;
 
-        if (selectedRecipeIndex >= craftingRecipes.Count)
+        if (selectedRecipeIndex >= craftingRecipeList.Count)
         {
             selectedRecipeIndex = 0;
         }
 
-        craftingQuantity = 1;
+        ResetCraftingQuantity();
     }
 
 
     public void SelectPreviousCraftingRecipe()
     {
-        if (craftingRecipes.Count == 0)
+        if (craftingRecipeList.Count == 0)
             return;
 
         selectedRecipeIndex--;
 
         if (selectedRecipeIndex < 0)
         {
-            selectedRecipeIndex = craftingRecipes.Count - 1;
+            selectedRecipeIndex = craftingRecipeList.Count - 1;
         }
 
-        craftingQuantity = 1;
+        ResetCraftingQuantity();
     }
 
+
+    // QUANTITY SELECTION
 
     public int GetCraftingQuantity()
     {
@@ -127,33 +231,25 @@ public class CraftingMachine : MonoBehaviour
         craftingQuantity = Mathf.Max(craftingQuantity - 1, 1);
     }
 
+
+    public void ResetCraftingQuantity()
+    {
+        craftingQuantity = 1;
+    }
+
+
+    // MATERIAL INVENTORY
+
     public int GetAvailableMaterial(RawMaterialData material)
     {
-        if (recycledMaterialsInventory == null)
+        if (recycledMaterialsInventory == null ||
+            material == null)
         {
-            Debug.LogWarning("Material Inventory is not assigned!");
             return 0;
         }
 
-        if (material == null)
-        {
-            Debug.LogWarning("Raw Material Data is null!");
-            return 0;
-        }
-
-        int quantity = recycledMaterialsInventory.GetMaterialCount(material);
-
-        Debug.Log($"Press checking: {material.materialName}, Available: {quantity}");
-
-        return quantity;
+        return recycledMaterialsInventory.GetMaterialCount(material);
     }
-    //public int GetAvailableMaterial(RawMaterialData material)
-    //{
-    //    if (recycledMaterialsInventory == null || material == null)
-    //        return 0;
-
-    //    return recycledMaterialsInventory.GetMaterialCount(material);
-    //}
 
 
     public bool TryGetRequiredMaterials(
@@ -164,7 +260,6 @@ public class CraftingMachine : MonoBehaviour
 
         if (recipe == null ||
             recipe.outputFurniture == null ||
-            recipe.outputQuantity <= 0 ||
             recipe.requiredMaterials == null ||
             recipe.requiredMaterials.Count == 0)
         {
@@ -193,21 +288,106 @@ public class CraftingMachine : MonoBehaviour
     }
 
 
+    // MACHINE STATE
+
+    public MachineState GetMachineState()
+    {
+        return currentState;
+    }
+
+
+    public bool IsCrafting()
+    {
+        return isCrafting;
+    }
+
+
+    private void SetMachineState(MachineState state)
+    {
+        currentState = state;
+
+        switch (currentState)
+        {
+            case MachineState.Idle:
+
+                statusText.text = "Idle";
+                statusText.color = idleTextColor;
+
+                progressBackground.SetActive(false);
+                progressFill.fillAmount = 0f;
+
+                break;
+
+
+            case MachineState.Crafting:
+
+                statusText.text = "Crafting...";
+                statusText.color = craftingTextColor;
+
+                progressBackground.SetActive(true);
+                progressFill.color = craftingFillColor;
+                progressFill.fillAmount = 0f;
+
+                break;
+
+
+            case MachineState.WaitingForOutput:
+
+                statusText.text = "Ready!";
+                statusText.color = readyTextColor;
+
+                progressBackground.SetActive(true);
+                progressFill.color = readyFillColor;
+                progressFill.fillAmount = 1f;
+
+                break;
+        }
+
+        OnCraftingStateChanged?.Invoke();
+    }
+
+
+    private void HandleOutputChanged()
+    {
+        OnCraftingStateChanged?.Invoke();
+    }
+
+
+    public bool IsOutputOccupied()
+    {
+        return furnitureOutput != null &&
+               furnitureOutput.IsOutputOccupied();
+    }
+
+
+    // CRAFTING VALIDATION
+
     public bool CanCraft(CraftingRecipe recipe)
     {
         if (isCrafting ||
+            currentState != MachineState.Idle ||
             recycledMaterialsInventory == null ||
-            furnitureInventory == null)
+            furnitureOutput == null ||
+            !furnitureOutput.IsConfigured() ||
+            furnitureOutput.IsOutputOccupied())
         {
             return false;
         }
 
-        if (!TryGetRequiredMaterials(recipe, out var requirements))
+        if (!TryGetRequiredMaterials(
+            recipe, out var requirements))
+        {
             return false;
+        }
+
+        if (recipe.craftingDuration <= 0f)
+            return false;
+
 
         foreach (var requirement in requirements)
         {
-            int available = GetAvailableMaterial(requirement.Key);
+            int available =
+                GetAvailableMaterial(requirement.Key);
 
             if (available < requirement.Value)
             {
@@ -219,78 +399,148 @@ public class CraftingMachine : MonoBehaviour
     }
 
 
+    // START CRAFTING ORDER
+
     public bool TryCraftSelectedRecipe()
     {
-        CraftingRecipe recipe = GetSelectedCraftingRecipe();
+        CraftingRecipe recipe =
+            GetSelectedCraftingRecipe();
 
         if (!CanCraft(recipe))
         {
             FeedbackEvents.ShowFeedback(
-                "Not enough materials to craft.");
+                "Cannot start crafting."
+            );
 
             return false;
         }
 
-        TryGetRequiredMaterials(recipe, out var requirements);
+        if (!TryGetRequiredMaterials(
+            recipe, out var requirements))
+        {
+            return false;
+        }
 
         int batchQuantity = craftingQuantity;
-        int outputQuantity = recipe.outputQuantity * batchQuantity;
 
-        Dictionary<RawMaterialData, int> removedMaterials = new();
+        Dictionary<RawMaterialData, int>
+            removedMaterials = new();
 
         isCrafting = true;
 
-        try
+
+        foreach (var requirement in requirements)
         {
-            foreach (var requirement in requirements)
-            {
-                bool removed = recycledMaterialsInventory.TryRemoveMaterial(
+            bool removed =
+                recycledMaterialsInventory.TryRemoveMaterial(
                     requirement.Key,
                     requirement.Value
                 );
 
-                if (!removed)
+            if (!removed)
+            {
+                foreach (var entry in removedMaterials)
                 {
-                    // Return materials already consumed.
-                    foreach (var entry in removedMaterials)
-                    {
-                        recycledMaterialsInventory.AddMaterial(
-                            entry.Key,
-                            entry.Value
-                        );
-                    }
-
-                    FeedbackEvents.ShowFeedback("Crafting failed.");
-
-                    return false;
+                    recycledMaterialsInventory.AddMaterial(
+                        entry.Key,
+                        entry.Value
+                    );
                 }
 
-                removedMaterials.Add(
-                    requirement.Key,
-                    requirement.Value
+                isCrafting = false;
+
+                SetMachineState(MachineState.Idle);
+
+                FeedbackEvents.ShowFeedback(
+                    "Crafting failed."
+                );
+
+                return false;
+            }
+
+            removedMaterials.Add(
+                requirement.Key,
+                requirement.Value
+            );
+        }
+
+
+        StartCoroutine(
+            CraftingProcess(recipe, batchQuantity)
+        );
+
+        return true;
+    }
+
+
+    // CRAFTING PRODUCTION
+
+    private IEnumerator CraftingProcess(
+        CraftingRecipe recipe,
+        int batchQuantity)
+    {
+        FurnitureData outputFurniture =
+            recipe.outputFurniture;
+
+        float duration = recipe.craftingDuration;
+
+
+        for (int batch = 0; batch < batchQuantity; batch++)
+        {
+            SetMachineState(MachineState.Crafting);
+
+            float elapsedTime = 0f;
+
+
+            // PHASE 1: Manufacture one furniture
+
+            while (elapsedTime < duration)
+            {
+                elapsedTime += Time.deltaTime;
+
+                progressFill.fillAmount = Mathf.Clamp01(
+                    elapsedTime / duration
+                );
+
+                yield return null;
+            }
+
+            progressFill.fillAmount = 1f;
+
+
+            // Record one completed furniture
+
+            CraftingEvents.AnnounceFurnitureCrafted(recipe);
+
+
+            // PHASE 2: Release the completed furniture
+
+            while (!furnitureOutput.TrySpawnFurniture(
+                outputFurniture))
+            {
+                SetMachineState(
+                    MachineState.WaitingForOutput
+                );
+
+                yield return new WaitUntil(
+                    () => !furnitureOutput.IsOutputOccupied()
+                          && furnitureOutput.IsConfigured()
                 );
             }
 
-            furnitureInventory.AddFurniture(
-                recipe.outputFurniture,
-                outputQuantity
-            );
 
-            CraftingEvents.AnnounceFurnitureCrafted(
-                recipe,
-                batchQuantity
-            );
-
-            FeedbackEvents.ShowFeedback(
-                $"Crafted {outputQuantity}x " +
-                $"{recipe.outputFurniture.furnitureName}!"
-            );
-
-            return true;
+            // Continue with the next crafting cycle.
         }
-        finally
-        {
-            isCrafting = false;
-        }
+
+
+        // PHASE 3: All crafting cycles are completed
+
+        isCrafting = false;
+
+        SetMachineState(MachineState.Idle);
+
+        FeedbackEvents.ShowFeedback(
+            "Crafting completed!"
+        );
     }
 }

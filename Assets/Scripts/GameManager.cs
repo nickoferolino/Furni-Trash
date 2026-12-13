@@ -1,120 +1,297 @@
+
 using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+
 public class GameManager : MonoBehaviour
 {
+    // ==================== HISTORY ====================
 
-    //Total of waste sorted tracker across the game
-    private Dictionary<WasteType, int> allWasteSortedHistory = new Dictionary<WasteType, int>();
-    private Dictionary<RecyclingRecipe, int> allRecycledWasteHistory = new Dictionary<RecyclingRecipe, int>();
+    private readonly Dictionary<WasteType, int> allWasteSortedHistory = new();
 
+    private readonly Dictionary<RecyclingRecipe, int> allRecycledWasteHistory = new();
+
+    private readonly Dictionary<RawMaterialData, int> allProducedMaterialHistory = new();
+
+    private readonly Dictionary<FurnitureData, int> allCraftedFurnitureHistory = new();
+
+    private readonly Dictionary<FurnitureData, int>
+    allSoldFurnitureHistory = new();
+
+
+    // ==================== STATISTICS ====================
+
+    [Header("Lifetime Statistics")]
     [SerializeField] private int lifetimeSortedWaste;
     [SerializeField] private int lifetimeRecycledWaste;
-    [SerializeField] private int totalDaysPlayed = 1;
-    [SerializeField] private int totalCoins = 0;
-    [SerializeField] private int lifetimeCrafted = 0;    // Add later, track total crafted furnitures // subscribe to crafting events and make a handler method
+    [SerializeField] private int lifetimeCrafted;
+    [SerializeField] private int lifetimeFurnitureSold;
 
-    //Temporary only to Display Current Day. Tranfer this resposibily to HUD scirpt 
+    [SerializeField] private int lifetimeSalesRevenue;
+
+    [Header("Game Progress")]
+    [SerializeField] private int totalDaysPlayed = 1;
+    [SerializeField] private int totalCoins;
+
+
+    // ==================== UI REFERENCES ====================
+
+    // Temporary: Transfer to HUD script later.
     [Header("UI Reference")]
     [SerializeField] private TextMeshProUGUI dayCounterText;
 
-    // EVENTS
+
+    // ==================== EVENTS ====================
+
     public event Action<WasteType> OnWasteSortedHistoryChanged;
+
+    public event Action<RecyclingRecipe> OnWasteRecycledHistoryChanged;
+
+    public event Action<RawMaterialData> OnMaterialProducedHistoryChanged;
+
+    public event Action<FurnitureData> OnFurnitureCraftedHistoryChanged;
+
     public event Action OnDayChanged;
 
+    public event Action<int> OnCoinsChanged;
+
+    public event Action<FurnitureData>
+    OnFurnitureSoldHistoryChanged;
+
+    public event Action<int>
+        OnSalesRevenueChanged;
+
+
+    // ==================== UNITY LIFECYCLE ====================
 
     private void Awake()
     {
-
-        // Initialize the dictionary with all waste types and set their initial count to 0
-        foreach (WasteType type in System.Enum.GetValues(typeof(WasteType)))
-        {
-            allWasteSortedHistory[type] = 0;
-        }
-
+        InitializeWasteHistory();
         UpdateDayUI();
-
     }
-
 
     private void OnEnable()
     {
         WasteEvents.OnWasteSorted += HandleWasteSorted;
+
         RecycleEvents.OnWasteRecycled += HandleWasteRecycled;
-        
+
+        CraftingEvents.OnFurnitureCrafted += HandleFurnitureCrafted;
+
+        SellingEvents.OnFurnitureSold += HandleFurnitureSold;
     }
 
     private void OnDisable()
     {
         WasteEvents.OnWasteSorted -= HandleWasteSorted;
+
         RecycleEvents.OnWasteRecycled -= HandleWasteRecycled;
 
+        CraftingEvents.OnFurnitureCrafted -= HandleFurnitureCrafted;
+
+        SellingEvents.OnFurnitureSold -= HandleFurnitureSold;
     }
 
-    private void HandleWasteRecycled(RecyclingRecipe recycledMaterial)
+
+    // ==================== INITIALIZATION ====================
+
+    private void InitializeWasteHistory()
     {
-        if(recycledMaterial == null)
+        foreach (WasteType type in Enum.GetValues(typeof(WasteType)))
         {
-            Debug.Log("Null Raw Material Data from Waste Events");
+            allWasteSortedHistory[type] = 0;
         }
-
-        if (!allRecycledWasteHistory.ContainsKey(recycledMaterial))
-        {
-            allRecycledWasteHistory[recycledMaterial] = 0;
-        }
-
-        allRecycledWasteHistory[recycledMaterial] += recycledMaterial.outputQuantity;
-
-
-        Debug.Log($"Recycled Waste: {recycledMaterial.recyclingRecipeName}, Total: {allRecycledWasteHistory[recycledMaterial]} ");
-
-
-
     }
+
+
+    // ==================== WASTE SORTING ====================
 
     private void HandleWasteSorted(WasteData wasteData)
     {
-        if(wasteData == null)
+        if (wasteData == null)
         {
-            Debug.Log("Null Waste Data received in HandleWasteSorted Events.");
+            Debug.LogWarning("Null WasteData received.");
             return;
         }
 
         WasteType wasteType = wasteData.wasteType;
-        int value = wasteData.wasteValue;
 
+        // Track the total number of waste objects sorted.
         lifetimeSortedWaste++;
 
+        // Track the number of waste objects per type.
+        AddToHistory(allWasteSortedHistory, wasteType, 1);
 
-        allWasteSortedHistory[wasteType] += value;
-
-        // This will update the records everytime a waste sorted save into the history/ overall records
+        // Notify the records UI.
         OnWasteSortedHistoryChanged?.Invoke(wasteType);
 
-        Debug.Log($"Waste sorted: {wasteType}, Value: {value}. Total sorted for this type: {allWasteSortedHistory[wasteType]}");
-
-
-
+        Debug.Log(
+            $"Waste Sorted: {wasteType} | " +
+            $"Type Count: {allWasteSortedHistory[wasteType]} | " +
+            $"Lifetime Total: {lifetimeSortedWaste}"
+        );
     }
+
+
+    // ==================== RECYCLING ====================
+
+    private void HandleWasteRecycled(RecyclingRecipe recipe)
+    {
+        if (recipe == null || recipe.outputMaterial == null)
+        {
+            Debug.LogWarning("Invalid RecyclingRecipe received.");
+            return;
+        }
+
+        RawMaterialData material = recipe.outputMaterial;
+
+        lifetimeRecycledWaste++;
+
+        AddToHistory(allRecycledWasteHistory, recipe, 1);
+
+        AddToHistory(allProducedMaterialHistory, material, 1);
+
+        OnWasteRecycledHistoryChanged?.Invoke(recipe);
+
+        OnMaterialProducedHistoryChanged?.Invoke(material);
+    }
+
+
+    // ==================== CRAFTING ====================
+
+    private void HandleFurnitureCrafted(CraftingRecipe recipe)
+    {
+        if (recipe == null || recipe.outputFurniture == null)
+        {
+            Debug.LogWarning("Invalid CraftingRecipe received.");
+            return;
+        }
+
+        FurnitureData furniture = recipe.outputFurniture;
+
+        lifetimeCrafted++;
+
+        AddToHistory(allCraftedFurnitureHistory, furniture, 1);
+
+        OnFurnitureCraftedHistoryChanged?.Invoke(furniture);
+    }
+
+    // ==================== SELLING ====================
+
+    private void HandleFurnitureSold(
+        FurnitureData furniture,
+        int sellingPrice)
+    {
+        if (furniture == null || sellingPrice < 0)
+        {
+            Debug.LogWarning("Invalid furniture sale.");
+            return;
+        }
+
+        // Record the completed sale.
+        lifetimeFurnitureSold++;
+
+        lifetimeSalesRevenue += sellingPrice;
+
+        // Track the furniture sold by type.
+        AddToHistory(
+            allSoldFurnitureHistory,
+            furniture,
+            1
+        );
+
+        // Add earnings to the player's balance.
+        AddCoins(sellingPrice);
+
+        // Notify the records UI.
+        OnFurnitureSoldHistoryChanged?.Invoke(furniture);
+
+        OnSalesRevenueChanged?.Invoke(lifetimeSalesRevenue);
+    }
+
+
+    // ==================== DICTIONARY HELPERS ====================
+
+    private void AddToHistory<TKey>(
+        Dictionary<TKey, int> history,
+        TKey key,
+        int quantity)
+    {
+        history.TryGetValue(key, out int currentQuantity);
+
+        history[key] = currentQuantity + quantity;
+    }
+
+    private int GetHistoryValue<TKey>(
+        Dictionary<TKey, int> history,
+        TKey key)
+    {
+        return history.TryGetValue(key, out int quantity)
+            ? quantity
+            : 0;
+    }
+
+
+    // ==================== INDIVIDUAL RECORDS ====================
 
     public int GetLifeTimeTotalSortedValueByType(WasteType wasteType)
     {
-
-        int totalValue = 0;
-
-        if (allWasteSortedHistory.ContainsKey(wasteType))
-        {
-            totalValue = allWasteSortedHistory[wasteType];
-            
-        }
-
-        return totalValue;
+        return GetHistoryValue(allWasteSortedHistory, wasteType);
     }
+
+    public int GetLifetimeRecycledByRecipe(RecyclingRecipe recipe)
+    {
+        if (recipe == null)
+            return 0;
+
+        return GetHistoryValue(allRecycledWasteHistory, recipe);
+    }
+
+    public int GetLifetimeProducedByMaterial(RawMaterialData material)
+    {
+        if (material == null)
+            return 0;
+
+        return GetHistoryValue(allProducedMaterialHistory, material);
+    }
+
+    public int GetLifetimeCraftedByFurniture(FurnitureData furniture)
+    {
+        if (furniture == null)
+            return 0;
+
+        return GetHistoryValue(allCraftedFurnitureHistory, furniture);
+    }
+
+    public int GetLifetimeSoldByFurniture(
+    FurnitureData furniture)
+    {
+        if (furniture == null)
+            return 0;
+
+        return GetHistoryValue(
+            allSoldFurnitureHistory,
+            furniture
+        );
+    }
+
+
+    // ==================== LIFETIME TOTALS ====================
 
     public int GetTotalOfSortedWasteAllTheTime()
     {
         return lifetimeSortedWaste;
+    }
+
+    public int GetLifetimeRecycledWaste()
+    {
+        return lifetimeRecycledWaste;
+    }
+
+    public int GetLifetimeCraftedFurniture()
+    {
+        return lifetimeCrafted;
     }
 
     public int GetTotalDaysPlayed()
@@ -122,29 +299,99 @@ public class GameManager : MonoBehaviour
         return totalDaysPlayed;
     }
 
+    public int GetTotalCoins()
+    {
+        return totalCoins;
+    }
+
+
+    public int GetLifetimeFurnitureSold()
+    {
+        return lifetimeFurnitureSold;
+    }
+
+    public int GetLifetimeSalesRevenue()
+    {
+        return lifetimeSalesRevenue;
+    }
+
+
+
+    // ==================== COMPLETE HISTORIES ====================
+
+    public IReadOnlyDictionary<WasteType, int> GetWasteSortedHistory()
+    {
+        return allWasteSortedHistory;
+    }
+
+    public IReadOnlyDictionary<RecyclingRecipe, int> GetRecycledWasteHistory()
+    {
+        return allRecycledWasteHistory;
+    }
+
+    public IReadOnlyDictionary<RawMaterialData, int> GetProducedMaterialHistory()
+    {
+        return allProducedMaterialHistory;
+    }
+
+    public IReadOnlyDictionary<FurnitureData, int> GetCraftedFurnitureHistory()
+    {
+        return allCraftedFurnitureHistory;
+    }
+
+    public IReadOnlyDictionary<FurnitureData, int>
+    GetSoldFurnitureHistory()
+    {
+        return allSoldFurnitureHistory;
+    }
+
+
+    // ==================== DAY PROGRESSION ====================
+
     public void AddToDayCounter()
     {
         totalDaysPlayed++;
+
         UpdateDayUI();
+
+        OnDayChanged?.Invoke();
     }
 
     public void UpdateDayUI()
     {
-        dayCounterText.text = "Day " + totalDaysPlayed.ToString();
-        OnDayChanged?.Invoke();
+        if (dayCounterText != null)
+        {
+            dayCounterText.text = $"Day {totalDaysPlayed}";
+        }
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+
+    // ==================== COIN MANAGEMENT ====================
+
+    public void AddCoins(int amount)
     {
-        
+        if (amount <= 0)
+            return;
+
+        totalCoins += amount;
+
+        OnCoinsChanged?.Invoke(totalCoins);
     }
 
-    // Update is called once per frame
-    void Update()
+    public bool TrySpendCoins(int amount)
     {
-        
+        if (amount <= 0 || totalCoins < amount)
+            return false;
+
+        totalCoins -= amount;
+
+        OnCoinsChanged?.Invoke(totalCoins);
+
+        return true;
     }
 
-
+    public int GetCurrentDay()
+    {
+        return totalDaysPlayed;
+    }
 }

@@ -1,3 +1,4 @@
+
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -30,8 +31,6 @@ public class PressUI : MonoBehaviour
     [Header("Close Button")]
     [SerializeField] private Button closeBtn;
 
-    [SerializeField] private GameObject pressPanelUI;
-
 
     private Dictionary<RawMaterialData, RequiredMaterialSlotUI>
         materialSlots = new();
@@ -48,7 +47,10 @@ public class PressUI : MonoBehaviour
         craftBtn.onClick.AddListener(OnCraftClicked);
         closeBtn.onClick.AddListener(ClosePress);
 
-        RecycleEvents.OnWasteRecycledStockChanged += HandleMaterialStockChanged;
+        RecycleEvents.OnWasteRecycledStockChanged +=
+            HandleMaterialStockChanged;
+
+        craftingMachine.OnCraftingStateChanged += UpdateStockUI;
 
         UpdateRecipeUI();
     }
@@ -65,7 +67,10 @@ public class PressUI : MonoBehaviour
         craftBtn.onClick.RemoveListener(OnCraftClicked);
         closeBtn.onClick.RemoveListener(ClosePress);
 
-        RecycleEvents.OnWasteRecycledStockChanged -= HandleMaterialStockChanged;
+        RecycleEvents.OnWasteRecycledStockChanged -=
+            HandleMaterialStockChanged;
+
+        craftingMachine.OnCraftingStateChanged -= UpdateStockUI;
     }
 
 
@@ -120,7 +125,7 @@ public class PressUI : MonoBehaviour
 
     private void ClosePress()
     {
-        pressPanelUI.SetActive(false);
+        craftingMachine.CloseMachineUI();
     }
 
 
@@ -148,6 +153,7 @@ public class PressUI : MonoBehaviour
         craftingNameText.text = furniture.furnitureName;
 
         craftingImage.sprite = furniture.furnitureSprite;
+
         craftingImage.enabled = furniture.furnitureSprite != null;
 
         GenerateMaterialSlots();
@@ -227,10 +233,12 @@ public class PressUI : MonoBehaviour
         if (!validRecipe)
         {
             craftBtn.interactable = false;
+
             craftButtonText.text = "Craft";
 
             return;
         }
+
 
         foreach (var requirement in requirements)
         {
@@ -239,7 +247,9 @@ public class PressUI : MonoBehaviour
                 out RequiredMaterialSlotUI slot))
             {
                 int available =
-                    craftingMachine.GetAvailableMaterial(requirement.Key);
+                    craftingMachine.GetAvailableMaterial(
+                        requirement.Key
+                    );
 
                 slot.UpdateQuantity(
                     available,
@@ -248,9 +258,37 @@ public class PressUI : MonoBehaviour
             }
         }
 
-        int outputQuantity = recipe.outputQuantity * quantity;
 
-        craftButtonText.text = $"Craft x{outputQuantity}";
+        switch (craftingMachine.GetMachineState())
+        {
+            case MachineState.Idle:
+
+                if (craftingMachine.IsOutputOccupied())
+                {
+                    craftButtonText.text = "Collect Output";
+                }
+                else
+                {
+                    craftButtonText.text = $"Craft x{quantity}";
+                }
+
+                break;
+
+
+            case MachineState.Crafting:
+
+                craftButtonText.text = "Crafting...";
+
+                break;
+
+
+            case MachineState.WaitingForOutput:
+
+                craftButtonText.text = "Collect Output";
+
+                break;
+        }
+
 
         craftBtn.interactable =
             craftingMachine.CanCraft(recipe);

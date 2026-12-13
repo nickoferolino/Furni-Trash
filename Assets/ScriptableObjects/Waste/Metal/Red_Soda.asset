@@ -14,8 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   wasteSprite: {fileID: -2002797631139745399, guid: c3a425035b8bb214fbfeffc617c78013, type: 3}
   wasteHighlight: {fileID: 1592227970764544423, guid: c3a425035b8bb214fbfeffc617c78013, type: 3}
-  wasteType: 2
+  wasteType: 3
   wasteName: Red Soda
-  wasteValue: 1
-  materialItGives:
-    rawMaterial: {fileID: 11400000, guid: cc735d31191ce3a45bf1144a9bb67580, type: 2}
+  wasteValue: 2

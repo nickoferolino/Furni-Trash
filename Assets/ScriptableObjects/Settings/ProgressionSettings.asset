@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a6cd661a02d82040ab197702202c967, type: 3}
+  m_Name: ProgressionSettings
+  m_EditorClassIdentifier: 
+  xpPerWasteSorted: 1
+  xpPerMaterialRecycled: 2
+  xpPerFurnitureCrafted: 5
+  xpPerFurnitureSold: 10
+  xpPerSuccessfulDelivery: 5
+  xpRequiredPerLevel: c80000002c010000c20100005802000020030000e8030000e2040000dc05000008070000

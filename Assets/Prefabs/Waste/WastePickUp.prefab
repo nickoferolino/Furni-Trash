@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 6492105464273447394}
   - component: {fileID: 7295629759538199109}
   - component: {fileID: -195060762376391142}
-  m_Layer: 6
+  m_Layer: 10
   m_Name: WastePickUp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -84,7 +84,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   spriteRenderer: {fileID: 7295629759538199109}
-  player: {fileID: 0}
   pickUpRange: 1.5
   isCarried: 0
 --- !u!212 &7295629759538199109

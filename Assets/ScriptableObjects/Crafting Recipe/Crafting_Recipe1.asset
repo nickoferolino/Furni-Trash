@@ -15,6 +15,6 @@ MonoBehaviour:
   craftingRecipeName: Plastic Chair
   requiredMaterials:
   - material: {fileID: 11400000, guid: 83d80de6d1489d14e998b9128b15efa5, type: 2}
-    quantityRequired: 5
+    quantityRequired: 3
   outputFurniture: {fileID: 11400000, guid: c92939de3a8490849a2a737c20f0a229, type: 2}
-  outputQuantity: 1
+  craftingDuration: 2
