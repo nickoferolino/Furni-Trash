@@ -9,6 +9,8 @@ public class PlayerInteract : MonoBehaviour
 
     [SerializeField] private LayerMask interactableLayer;
 
+    [SerializeField]
+    private DayTimeManager dayTimeManager;
 
     private PlayerMovement playerMovement;
     private PlayerInventory playerInventory;
@@ -26,6 +28,12 @@ public class PlayerInteract : MonoBehaviour
 
     private void Update()
     {
+        if (dayTimeManager != null &&
+    dayTimeManager.IsDayCompleted())
+        {
+            return;
+        }
+
         MoveMouseIndicatorToMousePos();
 
         if (Mouse.current == null)

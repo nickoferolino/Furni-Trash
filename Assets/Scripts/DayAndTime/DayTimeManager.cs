@@ -22,6 +22,27 @@ public class DayTimeManager : MonoBehaviour
     [SerializeField, Range(0, 23)]
     private int storeCloseHour = 17;
 
+    [Header("Day Result References")]
+
+    [SerializeField]
+    private DailyStatsManager dailyStatsManager;
+
+    [SerializeField]
+    private PerformanceManager performanceManager;
+
+    [SerializeField]
+    private ShopProgressionManager shopProgressionManager;
+
+
+    [Header("Day Result")]
+
+    [SerializeField]
+    private DayResult currentDayResult;
+
+    private bool isFinalizingDay;
+
+    private float previousTimeScale = 1f;
+
     [Header("Runtime Information")]
     [SerializeField] private float currentTime;
     [SerializeField] private DayPhase currentPhase;
@@ -33,6 +54,8 @@ public class DayTimeManager : MonoBehaviour
     public event Action OnTimeChanged;
     public event Action<DayPhase> OnPhaseChanged;
     public event Action OnNewDayStarted;
+    public event Action<DayResult> OnDayCompleted;
+
 
     private int previousMinute;
 
@@ -45,13 +68,27 @@ public class DayTimeManager : MonoBehaviour
 
     private void Update()
     {
-        if (currentPhase == DayPhase.Closing)
+        switch (currentPhase)
         {
-            HandleClosing();
-            return;
-        }
+            case DayPhase.Preparation:
 
-        UpdateClock();
+            case DayPhase.StoreOpen:
+
+                UpdateClock();
+                break;
+
+
+            case DayPhase.Closing:
+
+                HandleClosing();
+                break;
+
+
+            case DayPhase.DayCompleted:
+
+                // Wait for the player to continue.
+                break;
+        }
     }
 
 
@@ -134,6 +171,10 @@ public class DayTimeManager : MonoBehaviour
 
     private void StartNewDay()
     {
+        isFinalizingDay = false;
+
+        currentDayResult = null;
+
         openedEarly = false;
 
         currentTime = dayStartHour * 60f;
@@ -161,21 +202,142 @@ public class DayTimeManager : MonoBehaviour
         }
 
         if (wasteDeliveryManager.IsDeliveryInProgress())
+            return;
+
+        if (customerSpawner.HasActiveCustomers())
+            return;
+
+        CompleteDay();
+    }
+
+    private void CompleteDay()
+    {
+        if (currentPhase != DayPhase.Closing ||
+            isFinalizingDay)
         {
             return;
         }
 
-        if (customerSpawner.HasActiveCustomers())
+        isFinalizingDay = true;
+
+        if (dailyStatsManager == null ||
+            performanceManager == null ||
+            shopProgressionManager == null)
         {
+            Debug.LogError(
+                "Day Result references are missing."
+            );
+
             return;
         }
+
+
+        // Get the completed day's statistics.
+
+        DailyStats stats =
+            dailyStatsManager.GetCurrentDayStats();
+
+        if (stats == null)
+        {
+            Debug.LogError("Daily statistics unavailable.");
+            return;
+        }
+
+
+        // Calculate performance and experience.
+
+        ExperienceResult experience =
+            shopProgressionManager.CalculateDailyExperience();
+
+        PerformanceResult performance =
+            performanceManager.GetCurrentPerformance();
+
+        if (experience == null || performance == null)
+        {
+            Debug.LogError(
+                "Unable to calculate daily rewards."
+            );
+
+            return;
+        }
+
+
+        // Award experience once.
+
+        LevelUpResult levelUp =
+            shopProgressionManager.AwardDailyExperience(
+                experience
+            );
+
+        if (levelUp == null)
+        {
+            Debug.LogError(
+                "Unable to award daily experience."
+            );
+
+            return;
+        }
+
+
+        // Prepare the completed day report.
+
+        currentDayResult = new DayResult
+        {
+            dayNumber = stats.dayNumber,
+
+            dailyStats = stats,
+
+            performanceResult = performance,
+
+            experienceResult = experience,
+
+            levelUpResult = levelUp
+        };
+
+
+        // Pause gameplay.
+
+        previousTimeScale = Time.timeScale;
+
+        Time.timeScale = 0f;
+
+        ChangePhase(DayPhase.DayCompleted);
+
+
+        // Notify the result UI.
+
+        OnDayCompleted?.Invoke(currentDayResult);
+
+
+        Debug.Log(
+            $"Day {stats.dayNumber} completed. " +
+            $"Earned {experience.totalXP} XP."
+        );
+    }
+
+    public void ContinueToNextDay()
+    {
+        if (currentPhase != DayPhase.DayCompleted)
+            return;
+
+        if (gameManager == null)
+            return;
+
+
+        // Restore normal gameplay.
+
+        Time.timeScale = previousTimeScale;
+
+
+        // Increment the day.
 
         gameManager.AddToDayCounter();
 
+
+        // Start the next day.
+
         StartNewDay();
     }
-
-
     // ==================== TIME INFORMATION ====================
 
     public int GetHour()
@@ -262,8 +424,11 @@ public class DayTimeManager : MonoBehaviour
         if (!enableDebugEndDay)
             return;
 
-        if (currentPhase == DayPhase.Closing)
+        if (currentPhase == DayPhase.Closing ||
+            currentPhase == DayPhase.DayCompleted)
+        {
             return;
+        }
 
         currentTime = storeCloseHour * 60f;
 
@@ -272,5 +437,16 @@ public class DayTimeManager : MonoBehaviour
         ChangePhase(DayPhase.Closing);
 
         OnTimeChanged?.Invoke();
+    }
+
+    public DayResult GetCurrentDayResult()
+    {
+        return currentDayResult;
+    }
+
+
+    public bool IsDayCompleted()
+    {
+        return currentPhase == DayPhase.DayCompleted;
     }
 }

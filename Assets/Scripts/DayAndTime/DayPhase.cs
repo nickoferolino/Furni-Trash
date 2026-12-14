@@ -2,5 +2,6 @@ public enum DayPhase
 {
     Preparation,
     StoreOpen,
-    Closing
+    Closing,
+    DayCompleted
 }

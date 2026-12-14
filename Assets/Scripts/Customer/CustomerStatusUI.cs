@@ -18,6 +18,15 @@ public class CustomerStatusUI : MonoBehaviour
     [SerializeField] private GameObject patienceProgress;
     [SerializeField] private Image patienceFill;
 
+    [Header("Waiting Animation")]
+    [SerializeField] private Image waitingIcon;
+    [SerializeField] private Sprite[] waitingFrames;
+    [SerializeField] private float frameDuration = 0.2f;
+
+    [Header("Patience Icons")]
+    [SerializeField] private Sprite warningIcon;
+    [SerializeField] private Sprite criticalIcon;
+
     [Header("Queue Full Indicator")]
     [SerializeField] private GameObject queueFullIndicator;
 
@@ -55,6 +64,39 @@ public class CustomerStatusUI : MonoBehaviour
     }
 
 
+    private void AnimateWaitingIndicator()
+    {
+        if (waitingIcon == null)
+            return;
+
+        float patience = customer.ShouldShowPatience()
+            ? customer.GetPatienceProgress()
+            : 1f;
+
+        if (patience <= 0.25f && criticalIcon != null)
+        {
+            waitingIcon.sprite = criticalIcon;
+            return;
+        }
+
+        if (patience <= 0.5f && warningIcon != null)
+        {
+            waitingIcon.sprite = warningIcon;
+            return;
+        }
+
+        if (waitingFrames == null ||
+            waitingFrames.Length == 0 ||
+            frameDuration <= 0f)
+            return;
+
+        int frame = Mathf.FloorToInt(
+            Time.time / frameDuration
+        ) % waitingFrames.Length;
+
+        waitingIcon.sprite = waitingFrames[frame];
+    }
+
     private void UpdateIndicators()
     {
         bool isWaiting =
@@ -69,16 +111,20 @@ public class CustomerStatusUI : MonoBehaviour
 
         // Waiting for assistance.
 
-        waitingIndicator.SetActive(
-            isWaiting && !isAssisting
-        );
+        bool showWaiting =
+            isWaiting && !isAssisting;
+
+        waitingIndicator.SetActive(showWaiting);
+
+        if (showWaiting)
+        {
+            AnimateWaitingIndicator();
+        }
 
 
         // Circular assistance progress.
 
-        assistanceProgress.SetActive(
-            isWaiting && isAssisting
-        );
+        assistanceProgress.SetActive(isAssisting);
 
         assistanceFill.fillAmount = isAssisting
             ? customer.GetAssistanceProgress()
